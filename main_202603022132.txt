@@ -1,0 +1,236 @@
+---FILE: README.md
+# Simple Task Manager API & Web App
+
+**Description:**
+
+This project provides a simple task management API and a corresponding web application. It allows users to create, read, update, and delete tasks. The backend is built using FastAPI, providing a fast and modern Python web framework. The frontend is a basic HTML/CSS/JavaScript application for interacting with the API.
+
+**Why it's useful:**
+
+This project demonstrates a full-stack web application with a RESTful API. It's a good starting point for learning about web development, API design, and database interaction.  It's a practical example of a simple task management system that can be easily extended.
+
+**Installation & Setup:**
+
+**1. Backend (FastAPI):**
+
+*   Clone the repository: `git clone [repository_url]`
+*   Navigate to the backend directory: `cd backend`
+*   Install dependencies: `pip install -r requirements.txt`
+*   Set environment variables (see `.env.example`):
+    *   `DATABASE_URL`:  Database connection string (e.g., `sqlite:///tasks.db`)
+*   Run the backend server: `uvicorn app:app --reload`
+
+**2. Frontend:**
+
+*   Navigate to the frontend directory: `cd frontend`
+*   Install dependencies: `npm install` or `yarn install`
+*   Run the frontend development server: `npm start` or `yarn start`
+
+**API Endpoints:**
+
+*   `GET /tasks`: Retrieve all tasks.
+*   `GET /tasks/{task_id}`: Retrieve a specific task by ID.
+*   `POST /tasks`: Create a new task.  Request body: `{ "title": "Task Title", "description": "Task Description" }`
+*   `PUT /tasks/{task_id}`: Update an existing task. Request body: `{ "title": "Updated Title", "description": "Updated Description" }`
+*   `DELETE /tasks/{task_id}`: Delete a task.
+
+**Example Usage:**
+
+1.  Start the backend server.
+2.  Open your web browser and navigate to `http://localhost:8000`.
+3.  You should see the task management web interface.
+4.  Use the interface to create, read, update, and delete tasks.
+
+**License:**
+
+MIT License
+
+---FILE: backend/app.py
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from typing import List
+
+app = FastAPI()
+
+DATABASE_URL = "sqlite:///tasks.db"
+
+# In-memory task storage (replace with a database for production)
+tasks = []
+task_id_counter = 1
+
+class Task(BaseModel):
+    id: int
+    title: str
+    description: str
+
+@app.get("/tasks", response_model=List[Task])
+async def list_tasks():
+    return tasks
+
+@app.get("/tasks/{task_id}", response_model=Task)
+async def read_task(task_id: int):
+    for task in tasks:
+        if task.id == task_id:
+            return task
+    raise HTTPException(status_code=404, detail="Task not found")
+
+@app.post("/tasks", response_model=Task)
+async def create_task(task: Task):
+    global task_id_counter
+    task.id = task_id_counter
+    tasks.append(task)
+    task_id_counter += 1
+    return task
+
+@app.put("/tasks/{task_id}", response_model=Task)
+async def update_task(task_id: int, updated_task: Task):
+    for i, task in enumerate(tasks):
+        if task.id == task_id:
+            tasks[i] = updated_task
+            return updated_task
+    raise HTTPException(status_code=404, detail="Task not found")
+
+@app.delete("/tasks/{task_id}")
+async def delete_task(task_id: int):
+    for i, task in enumerate(tasks):
+        if task.id == task_id:
+            del tasks[i]
+            return {"message": "Task deleted"}
+    raise HTTPException(status_code=404, detail="Task not found")
+
+---FILE: backend/requirements.txt
+fastapi
+uvicorn
+pydantic
+sqlite-utils
+---FILE: backend/.env.example
+DATABASE_URL=sqlite:///tasks.db
+---FILE: frontend/index.html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Task Manager</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <h1>Task Manager</h1>
+
+    <button id="create-task">Create Task</button>
+
+    <div id="task-list">
+        <!-- Tasks will be displayed here -->
+    </div>
+
+    <script src="scripts.js"></script>
+</body>
+</html>
+---FILE: frontend/scripts.js
+document.addEventListener('DOMContentLoaded', () => {
+    const createTaskButton = document.getElementById('create-task');
+    const taskList = document.getElementById('task-list');
+
+    createTaskButton.addEventListener('click', () => {
+        // Implement task creation logic here (e.g., send a POST request to the API)
+        alert("Create task functionality not implemented yet.");
+    });
+
+    // Implement fetching tasks from the API and displaying them
+    // Example:
+    // fetch('/tasks')
+    //   .then(response => response.json())
+    //   .then(tasks => {
+    //     tasks.forEach(task => {
+    //       const taskElement = document.createElement('div');
+    //       taskElement.textContent = task.title;
+    //       taskList.appendChild(taskElement);
+    //     });
+    //   });
+});
+---FILE: frontend/styles.css
+body {
+    font-family: sans-serif;
+    margin: 20px;
+}
+
+h1 {
+    text-align: center;
+}
+
+#task-list {
+    margin-top: 20px;
+}
+
+.task {
+    border: 1px solid #ccc;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+---FILE: .gitignore
+__pycache__
+*.pyc
+*.pyo
+*.log
+.env.example
+.env
+node_modules
+--FILE: config/config.py
+DATABASE_URL = "sqlite:///tasks.db"
+---FILE: tests/test_app.py
+import pytest
+from fastapi.testclient import TestClient
+from app import app
+
+@pytest.fixture
+def test_client():
+    return TestClient(app)
+
+@pytest.mark.anyio
+async def test_list_tasks():
+    response = await test_client.get("/tasks")
+    assert response.status_code == 200
+    assert isinstance(response.json(), list)
+
+@pytest.mark.anyio
+async def test_read_task():
+    task = Task(id=1, title="Test Task", description="Test Description")
+    response = await test_client.post("/tasks", json=task)
+    assert response.status_code == 200
+    assert response.json() == task
+
+    response = await test_client.get("/tasks/1")
+    assert response.status_code == 200
+    assert response.json() == task
+
+@pytest.mark.anyio
+async def test_create_task():
+    task = Task(id=1, title="Test Task", description="Test Description")
+    response = await test_client.post("/tasks", json=task)
+    assert response.status_code == 200
+    assert response.json() == task
+
+@pytest.mark.anyio
+async def test_update_task():
+    task = Task(id=1, title="Test Task", description="Test Description")
+    response = await test_client.post("/tasks", json=task)
+    assert response.status_code == 200
+    assert response.json() == task
+
+    updated_task = Task(id=1, title="Updated Task", description="Updated Description")
+    response = await test_client.put("/tasks/1", json=updated_task)
+    assert response.status_code == 200
+    assert response.json() == updated_task
+
+@pytest.mark.anyio
+async def test_delete_task():
+    task = Task(id=1, title="Test Task", description="Test Description")
+    response = await test_client.post("/tasks", json=task)
+    assert response.status_code == 200
+    assert response.json() == task
+
+    response = await test_client.delete("/tasks/1")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Task deleted"}
+---FILE: .env
+# This file is an example.  Create your own .env file with your actual settings.
+# DATABASE_URL=sqlite:///tasks.db
+---
